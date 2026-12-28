@@ -33,6 +33,10 @@ jobs:
         sudo apt update
         sudo apt install gh jq -y
 
+        set +x
+        printf '%s\n' "$TOKEN" | gh auth login --with-token
+      env:
+        TOKEN: $(GITHUB-TOKEN)
       displayName: install dependencies
     - script: |
         set -ex
@@ -240,7 +244,7 @@ jobs:
         rc=0
         qualified_errors=false
           for repo in "${scan_repositories[@]}"; do
-            echo ======== working for $repo ========
+            echo "======== working for $repo ========"
             printf '%s\n' "$repo" >> failure_prs.log
             merge_op=true
             qualified_members_state=unloaded
@@ -408,7 +412,7 @@ jobs:
                   continue
                 fi
               fi
-              printf '%s\n' "$repo" | grep -i '^Azure/' && base_ref=msft-$base_ref
+              printf '%s\n' "$repo" | grep '^Azure/' && base_ref=msft-$base_ref
               cc=$(echo $checks | jq length)
               set -x
               pr_success=true
@@ -537,7 +541,6 @@ jobs:
       env:
         SCAN_REPOS: ${{ parameters.repos }}
         EXTRA_SCAN_REPOS: $(EXTRA_REPOS)
-        GH_TOKEN: $(GITHUB-TOKEN)
         EXCLUDED_ADMIN_MENTIONS: $(excludedAdminMentions)
     - script: |
         set -ex
@@ -588,7 +591,7 @@ jobs:
         set -x
         branch_owners=$(cat azure-pipelines/release-branch-owners.json)
         for repo in "${scan_repositories[@]}"; do
-          echo ======== working for $repo ========
+          echo "======== working for $repo ========"
           echo "=======Results for $repo======" >> label_scan.log
           prs=$(gh pr list -R "$repo" --state merged -L 200 --search "updated:>=$one_week_ago" --json url,labels,author,comments | jq -c '[.[] | select((.author.login // "") != "mssonicbld")]')
           c=$(echo "$prs" | jq length)
@@ -678,7 +681,6 @@ jobs:
       env:
         SCAN_REPOS: ${{ parameters.repos }}
         EXTRA_SCAN_REPOS: $(EXTRA_REPOS)
-        GH_TOKEN: $(GITHUB-TOKEN)
     - script: |
         set -ex
         [ -f label_scan.log ] && cat label_scan.log

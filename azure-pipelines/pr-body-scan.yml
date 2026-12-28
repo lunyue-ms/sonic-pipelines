@@ -31,6 +31,10 @@ jobs:
         sudo apt update
         sudo apt install gh jq -y
 
+        set +x
+        printf '%s\n' "$TOKEN" | gh auth login --with-token
+      env:
+        TOKEN: $(GITHUB-TOKEN)
       displayName: install dependencies
     - script: |
         set -e
@@ -48,8 +52,8 @@ jobs:
         rm -rf cherry_pick_scan.log
         rc=0
         for repo in "${scan_repositories[@]}"; do
-          echo ======== working for $repo ========
-          echo ======= Result for $repo ====== >> cherry_pick_scan.log
+          echo "======== working for $repo ========"
+          echo "======= Result for $repo ======" >> cherry_pick_scan.log
           prs=$(gh pr list -R "$repo" --state all -L 300 --search "updated:>=$date_3d_ago -author:mssonicbld" --json url,labels,body,author,updatedAt,state,baseRefName --jq '[.[] | select(.state != "CLOSED" and (.baseRefName == "main" or .baseRefName == "master"))]')
           c=$(echo $prs | jq length)
           for ((i=0; i<$c; i++)); do
@@ -210,7 +214,6 @@ jobs:
       env:
         SCAN_REPOS: ${{ parameters.repos }}
         EXTRA_SCAN_REPOS: $(EXTRA_REPOS)
-        GH_TOKEN: $(GITHUB-TOKEN)
     - script: |
         set -ex
         [ -f cherry_pick_scan.log ] && cat cherry_pick_scan.log
@@ -232,7 +235,7 @@ jobs:
         read_scan_repositories "$SCAN_REPOS" "${EXTRA_SCAN_REPOS:-}"
         set -x
         for repo in "${scan_repositories[@]}"; do
-          echo ======== checking waiting workflow runs for $repo ========
+          echo "======== checking waiting workflow runs for $repo ========"
           repo_maintainer=${repo}-maintainer
           waiting_runs=$(gh run list -R "$repo" --status action_required --json name,headSha --jq '.[] | select(.name == "CodeQL" or .name == "Semgrep") | .headSha' | sort -u)
           for run in $waiting_runs; do
@@ -266,7 +269,6 @@ jobs:
       env:
         SCAN_REPOS: ${{ parameters.repos }}
         EXTRA_SCAN_REPOS: $(EXTRA_REPOS)
-        GH_TOKEN: $(GITHUB-TOKEN)
     - script: |
         set -ex
         [ -f workflow_scan.log ] && cat workflow_scan.log
